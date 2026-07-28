@@ -1,0 +1,3 @@
+# Le modèle de base n'a AUCUNE dépendance obligatoire (Python 3.9+, bibliothèque standard).
+# numpy n'est requis que si vous ajoutez un module stochastique (Monte-Carlo).
+numpy>=1.24 ; extra == "stochastic"

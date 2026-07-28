@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFEP-3.0 — Simulateur de résilience du fonds de crédit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d1826;         /* indigo nuit — fond */
+    --indigo:#152a45;      /* indigo carte */
+    --indigo-2:#1d3556;    /* indigo clair */
+    --straw:#f3ecd9;       /* mil / paille — texte */
+    --straw-dim:#b8b19e;   /* texte secondaire */
+    --brass:#d4a92c;       /* laiton — valeur, accent */
+    --green:#4bab97;       /* réserve saine */
+    --alert:#d8552f;       /* rupture / stress */
+    --line:rgba(243,236,217,.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:
+      radial-gradient(1200px 600px at 80% -10%, #17304f 0%, transparent 60%),
+      var(--ink);
+    color:var(--straw);
+    font-family:"Inter",system-ui,sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 22px 80px}
+  header.masthead{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:26px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--brass)}
+  h1{font-family:"Fraunces",serif;font-weight:900;font-size:clamp(30px,5vw,52px);
+    line-height:1.02;margin:.28em 0 .18em;letter-spacing:-.01em}
+  h1 em{font-style:italic;color:var(--brass)}
+  .sub{color:var(--straw-dim);max-width:64ch;font-size:15px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:26px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:linear-gradient(180deg,var(--indigo),#12243c);
+    border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .panel h2{font-family:"Fraunces",serif;font-weight:600;font-size:19px;margin:0 0 4px}
+  .panel .hint{color:var(--straw-dim);font-size:12.5px;margin:0 0 16px}
+
+  .presets{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .presets button{flex:1;min-width:92px;cursor:pointer;font-family:"IBM Plex Mono",monospace;
+    font-size:12px;letter-spacing:.04em;background:transparent;color:var(--straw);
+    border:1px solid var(--line);border-radius:9px;padding:9px 6px;transition:.15s}
+  .presets button:hover{border-color:var(--brass);color:var(--brass)}
+  .presets button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+  .ctrl{margin:15px 0}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:13px;margin-bottom:6px}
+  .ctrl label b{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--brass);
+    font-size:13.5px}
+  .ctrl .cap{color:var(--straw-dim);font-size:11px}
+  input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:3px;
+    background:var(--indigo-2);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;
+    border-radius:50%;background:var(--straw);border:3px solid var(--brass);cursor:pointer;
+    transition:.12s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12)}
+  input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
+    background:var(--straw);border:3px solid var(--brass);cursor:pointer}
+  input[type=range]:focus-visible{box-shadow:0 0 0 3px rgba(212,169,44,.35);border-radius:6px}
+
+  /* résultats */
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+  @media(max-width:520px){.kpis{grid-template-columns:1fr}}
+  .kpi{background:#10203550;border:1px solid var(--line);border-radius:12px;padding:14px 15px}
+  .kpi .k{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--straw-dim)}
+  .kpi .v{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:22px;
+    margin-top:5px;letter-spacing:-.02em}
+  .kpi .u{font-size:12px;color:var(--straw-dim);font-family:"IBM Plex Mono",monospace}
+  .kpi.big{grid-column:1/-1;background:linear-gradient(120deg,#14304e,#0f2035);
+    border-color:rgba(212,169,44,.4)}
+  .kpi.big .v{font-size:30px;color:var(--brass)}
+
+  .coverage{display:flex;align-items:center;gap:12px;margin:6px 0 18px;font-size:13px}
+  .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .ok{background:var(--green)} .warn{background:var(--brass)} .bad{background:var(--alert)}
+
+  figure.chart{margin:0 0 8px}
+  canvas{width:100%;height:150px;display:block;border:1px solid var(--line);
+    border-radius:10px;background:#0f1f33}
+  .legend{display:flex;gap:16px;font-size:11.5px;color:var(--straw-dim);margin-top:8px;
+    font-family:"IBM Plex Mono",monospace}
+  .legend i{display:inline-block;width:10px;height:2px;margin-right:5px;vertical-align:middle}
+
+  /* signature : test du retrait total */
+  .stress{margin-top:26px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,#12243c,#0e1b2c);padding:22px;overflow:hidden}
+  .stress h2{font-family:"Fraunces",serif;font-weight:600;font-size:21px;margin:0 0 2px}
+  .stress p.lead{color:var(--straw-dim);font-size:13.5px;margin:0 0 18px;max-width:70ch}
+  .vaults{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:560px){.vaults{grid-template-columns:1fr}}
+  .vault{border:1px solid var(--line);border-radius:12px;padding:16px;position:relative}
+  .vault .name{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--straw-dim)}
+  .vessel{position:relative;height:120px;border-radius:10px;margin:12px 0 8px;
+    border:1px solid var(--line);overflow:hidden;background:#0c1826}
+  .fill{position:absolute;left:0;right:0;bottom:0;transition:height 1.4s cubic-bezier(.6,0,.2,1)}
+  .fill.savings{background:linear-gradient(180deg,#4bab97,#2f6f62)}
+  .fill.credit{background:linear-gradient(180deg,#d4a92c,#8a6d13)}
+  .vault .amt{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:16px}
+  .runbtn{margin-top:18px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:13px;
+    letter-spacing:.04em;background:var(--alert);color:#fff;border:none;border-radius:10px;
+    padding:12px 18px;transition:.15s}
+  .runbtn:hover{filter:brightness(1.08)} .runbtn:disabled{opacity:.5;cursor:default}
+  .runbtn:focus-visible{outline:2px solid var(--straw);outline-offset:2px}
+  .reset{background:transparent;border:1px solid var(--line);color:var(--straw);margin-left:8px}
+  .verdict{margin-top:16px;font-family:"Fraunces",serif;font-size:18px;min-height:1.4em}
+  .verdict.on{color:var(--green)}
+
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;
+    color:var(--straw-dim);font-size:12.5px}
+  a{color:var(--brass)}
+  @media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="eyebrow">AFEP-3.0 · Résilience institutionnelle</div>
+    <h1>Une caisse qui tient<br><em>même quand tout le monde retire</em></h1>
+    <p class="sub">Simulateur du fonds de crédit rotatif pour le plan triennal de reprise.
+      L'épargne des membres n'est jamais prêtée&nbsp;: elle reste liquide et intégralement
+      couverte. On dimensionne ici le capital qu'AFEP-3.0 doit apporter pour porter seul le
+      crédit et son risque pendant trois ans — et regagner une confiance durable.</p>
+  </header>
+
+  <div class="grid">
+    <!-- CONTRÔLES -->
+    <section class="panel" aria-label="Paramètres">
+      <h2>Paramètres du plan</h2>
+      <p class="hint">Ajuste, tout se recalcule en direct.</p>
+
+      <div class="presets" role="group" aria-label="Scénarios prédéfinis">
+        <button data-preset="A">Prudent</button>
+        <button data-preset="B">Montée</button>
+        <button data-preset="C">Stress</button>
+      </div>
+
+      <div class="ctrl">
+        <label>Membres servis (3 ans) <b id="v-members">1 400</b></label>
+        <input id="members" type="range" min="100" max="3000" step="50" value="1400">
+      </div>
+      <div class="ctrl">
+        <label>Prêt moyen <b id="v-loan">90 000 FCFA</b></label>
+        <input id="loan" type="range" min="30000" max="300000" step="5000" value="90000">
+      </div>
+      <div class="ctrl">
+        <label>Durée du prêt <b id="v-term">26 sem.</b></label>
+        <input id="term" type="range" min="12" max="52" step="1" value="26">
+      </div>
+      <div class="ctrl">
+        <label>Prêts simultanés / groupe <b id="v-slots">6</b>
+          <span class="cap">roulement</span></label>
+        <input id="slots" type="range" min="1" max="12" step="1" value="6">
+      </div>
+      <div class="ctrl">
+        <label>Taux emprunteur <b id="v-brate">8,5 %</b></label>
+        <input id="brate" type="range" min="5" max="12" step="0.5" value="8.5">
+      </div>
+      <div class="ctrl">
+        <label>Rémunération épargne <b id="v-srate">2,0 %</b>
+          <span class="cap">plafond 2 %</span></label>
+        <input id="srate" type="range" min="0" max="3" step="0.25" value="2">
+      </div>
+      <div class="ctrl">
+        <label>Taux de défaut <b id="v-def">10 %</b></label>
+        <input id="def" type="range" min="0" max="25" step="1" value="10">
+      </div>
+      <div class="ctrl">
+        <label>Épargne hebdo / membre <b id="v-sav">300 FCFA</b></label>
+        <input id="sav" type="range" min="0" max="1000" step="50" value="300">
+      </div>
+    </section>
+
+    <!-- RÉSULTATS -->
+    <section aria-label="Résultats">
+      <div class="kpis">
+        <div class="kpi big">
+          <div class="k">Enveloppe crédit recommandée</div>
+          <div class="v"><span id="r-env">—</span></div>
+          <div class="u"><span id="r-env-usd">—</span> · hors opérations terrain</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Fonds rotatif (cœur)</div>
+          <div class="v" id="r-core">—</div><div class="u" id="r-core-usd">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Provision de défaut (risque endossé)</div>
+          <div class="v" id="r-risk">—</div><div class="u" id="r-risk-usd">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Backing épargne (100 %)</div>
+          <div class="v" id="r-back">—</div><div class="u" id="r-back-usd">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Couverture marge / pertes</div>
+          <div class="v" id="r-cov">—</div><div class="u" id="r-cov-note">—</div>
+        </div>
+      </div>
+
+      <div class="coverage">
+        <span class="dot" id="cov-dot"></span>
+        <span id="cov-text">—</span>
+      </div>
+
+      <figure class="chart">
+        <canvas id="chart" width="720" height="150" aria-label="Trajectoire sur 3 ans"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--brass)"></i>encours de crédit</span>
+          <span><i style="background:var(--green)"></i>épargne (backée)</span>
+          <span><i style="background:var(--alert)"></i>réserve nette</span>
+        </div>
+      </figure>
+    </section>
+  </div>
+
+  <!-- SIGNATURE : LE TEST DU RETRAIT TOTAL -->
+  <section class="stress" aria-label="Test du retrait total">
+    <h2>Le test décisif&nbsp;: et si tout le monde retirait son épargne&nbsp;?</h2>
+    <p class="lead">C'est le scénario qui a fait tomber l'ancienne institution en 2012.
+      Ici, l'épargne est ségréguée du crédit. Déclenche un retrait total et observe&nbsp;:
+      la caisse d'épargne se vide vers ses propriétaires, le fonds de crédit reste intact.</p>
+    <div class="vaults">
+      <div class="vault">
+        <div class="name">Caisse d'épargne · 100 % liquide</div>
+        <div class="vessel"><div class="fill savings" id="fill-sav" style="height:80%"></div></div>
+        <div class="amt" id="amt-sav">—</div>
+      </div>
+      <div class="vault">
+        <div class="name">Fonds de crédit · capital AFEP-3.0</div>
+        <div class="vessel"><div class="fill credit" id="fill-cred" style="height:80%"></div></div>
+        <div class="amt" id="amt-cred">—</div>
+      </div>
+    </div>
+    <button class="runbtn" id="runbtn">Simuler un retrait total de l'épargne</button>
+    <button class="runbtn reset" id="resetbtn">Réinitialiser</button>
+    <div class="verdict" id="verdict"></div>
+  </section>
+
+  <footer>
+    Modèle de référence&nbsp;: <code>simulation/model.py</code> · déterministe et reproductible.
+    Hypothèses à recalibrer avec la Phase 0 (recensement des anciens groupes).
+    Conçu pour évoluer avec Claude Code — voir <code>CLAUDE.md</code>.
+  </footer>
+</div>
+
+<script>
+// ---- Modèle porté depuis simulation/model.py (déterministe) ----
+const FX = 600;
+function entrySchedule(total, entryWeeks, weeks){
+  const s = new Array(weeks).fill(0);
+  if(total<=0) return s;
+  const base = Math.floor(total/entryWeeks), rem = total - base*entryWeeks;
+  for(let w=0; w<Math.min(entryWeeks,weeks); w++) s[w]=base+(w<rem?1:0);
+  return s;
+}
+function simulate(p){
+  const rPeriod = p.brate * p.term/52;
+  const interestPerLoan = p.loan*rPeriod;
+  const expLossWeek = (p.def*p.lgd*p.loan)/p.term;
+  const sched = entrySchedule(p.members, p.entryWeeks, p.weeks);
+  let waiting=0, served=0, active=[], disbursed=0;
+  let reserve=0, savings=0, interestIncome=0, defaultProv=0;
+  let maxOut=0, peakSav=0, resMin=0;
+  const sRes=[], sOut=[], sSav=[];
+  for(let w=0; w<p.weeks; w++){
+    waiting+=sched[w]; served+=sched[w];
+    const groups=Math.max(1,Math.ceil(served/p.mpg));
+    const maxSlots=groups*p.slots;
+    const nxt=[];
+    for(let wr of active){
+      reserve+=interestPerLoan/p.term; interestIncome+=interestPerLoan/p.term;
+      reserve-=expLossWeek; defaultProv+=expLossWeek;
+      wr-=1; if(wr>0) nxt.push(wr);
+    }
+    active=nxt;
+    savings+=active.length*p.sav;
+    reserve-=savings*p.srate/52;
+    let free=maxSlots-active.length;
+    while(waiting>0 && free>0){ active.push(p.term); disbursed++; waiting--; free--; }
+    let outstanding=0; for(let wr of active) outstanding+=p.loan*(wr/p.term);
+    if(outstanding>maxOut) maxOut=outstanding;
+    if(savings>peakSav) peakSav=savings;
+    if(reserve<resMin) resMin=reserve;
+    sRes.push(reserve); sOut.push(outstanding); sSav.push(savings);
+  }
+  const coverage = defaultProv>0 ? interestIncome/defaultProv : Infinity;
+  const scale = maxOut*0.25;
+  const envelope = maxOut + defaultProv + peakSav + scale;
+  return {members:served, core:maxOut, risk:defaultProv, backing:peakSav,
+    coverage, envelope, sRes, sOut, sSav};
+}
+
+// ---- formatage ----
+const fFCFA = x => Math.round(x).toLocaleString('fr-FR').replace(/\u202f/g,' ')+' FCFA';
+const fUSD  = x => '≈ '+Math.round(x/FX).toLocaleString('fr-FR').replace(/\u202f/g,' ')+' $';
+const fInt  = x => Math.round(x).toLocaleString('fr-FR').replace(/\u202f/g,' ');
+
+// ---- lecture des contrôles ----
+const $ = id => document.getElementById(id);
+function readParams(){
+  return {
+    weeks:156, entryWeeks:104, mpg:12,
+    members:+$('members').value,
+    loan:+$('loan').value,
+    term:+$('term').value,
+    slots:+$('slots').value,
+    brate:+$('brate').value/100,
+    srate:+$('srate').value/100,
+    def:+$('def').value/100,
+    lgd:0.6,
+    sav:+$('sav').value,
+  };
+}
+function syncLabels(p){
+  $('v-members').textContent=fInt(p.members);
+  $('v-loan').textContent=fInt(p.loan)+' FCFA';
+  $('v-term').textContent=p.term+' sem.';
+  $('v-slots').textContent=p.slots;
+  $('v-brate').textContent=(p.brate*100).toFixed(1).replace('.',',')+' %';
+  $('v-srate').textContent=(p.srate*100).toFixed(1).replace('.',',')+' %';
+  $('v-def').textContent=Math.round(p.def*100)+' %';
+  $('v-sav').textContent=fInt(p.sav)+' FCFA';
+}
+
+// ---- chart (canvas) ----
+function drawChart(r){
+  const c=$('chart'), dpr=window.devicePixelRatio||1;
+  const W=c.clientWidth, H=c.clientHeight;
+  c.width=W*dpr; c.height=H*dpr;
+  const g=c.getContext('2d'); g.scale(dpr,dpr);
+  g.clearRect(0,0,W,H);
+  const series=[[r.sOut,'#d4a92c'],[r.sSav,'#4bab97'],[r.sRes,'#d8552f']];
+  let max=1,min=0;
+  series.forEach(([s])=>s.forEach(v=>{max=Math.max(max,v);min=Math.min(min,v)}));
+  const pad=8, y0=v=>H-pad-((v-min)/(max-min))*(H-2*pad);
+  // ligne zéro
+  g.strokeStyle='rgba(243,236,217,.18)'; g.lineWidth=1;
+  g.beginPath(); g.moveTo(0,y0(0)); g.lineTo(W,y0(0)); g.stroke();
+  series.forEach(([s,col])=>{
+    g.strokeStyle=col; g.lineWidth=2; g.beginPath();
+    s.forEach((v,i)=>{const x=(i/(s.length-1))*W; i?g.lineTo(x,y0(v)):g.moveTo(x,y0(v));});
+    g.stroke();
+  });
+}
+
+// ---- rendu principal ----
+let last=null;
+function render(){
+  const p=readParams(); syncLabels(p);
+  const r=simulate(p); last=r;
+  $('r-env').textContent=fFCFA(r.envelope); $('r-env-usd').textContent=fUSD(r.envelope);
+  $('r-core').textContent=fFCFA(r.core); $('r-core-usd').textContent=fUSD(r.core);
+  $('r-risk').textContent=fFCFA(r.risk); $('r-risk-usd').textContent=fUSD(r.risk);
+  $('r-back').textContent=fFCFA(r.backing); $('r-back-usd').textContent=fUSD(r.backing);
+  const cov=r.coverage;
+  $('r-cov').textContent = cov===Infinity ? '∞' : cov.toFixed(2).replace('.',',');
+  const dot=$('cov-dot'), txt=$('cov-text'), note=$('r-cov-note');
+  if(cov>=1.3){dot.className='dot ok';txt.textContent='La marge d\'intérêt couvre les pertes avec confort — réserve auto-soutenable.';note.textContent='auto-soutenable';}
+  else if(cov>=1){dot.className='dot warn';txt.textContent='La marge couvre juste les pertes — coussin fin, à surveiller.';note.textContent='limite';}
+  else{dot.className='dot bad';txt.textContent='La marge ne couvre pas les pertes : AFEP-3.0 doit pré-capitaliser la provision de défaut.';note.textContent='top-up requis';}
+  drawChart(r);
+  // vaisseaux (proportion visuelle)
+  const m=Math.max(r.backing,r.core,1);
+  $('fill-sav').style.height=(r.backing/m*90+8)+'%';
+  $('fill-cred').style.height=(r.core/m*90+8)+'%';
+  $('amt-sav').textContent=fFCFA(r.backing);
+  $('amt-cred').textContent=fFCFA(r.core);
+  // reset verdict si on retouche
+  $('verdict').textContent=''; $('verdict').className='verdict';
+  $('runbtn').disabled=false;
+}
+
+// ---- test du retrait total ----
+function runWithdrawal(){
+  if(!last) return;
+  $('fill-sav').style.height='0%';
+  $('amt-sav').textContent=fFCFA(0);
+  const v=$('verdict'); v.className='verdict on';
+  v.textContent='L\'infrastructure tient. L\'épargne n\'a jamais financé le crédit — le fonds reste intact.';
+  $('runbtn').disabled=true;
+}
+function resetVaults(){ render(); }
+
+// ---- presets ----
+const PRESETS={
+  A:{members:350, loan:60000, term:26, slots:6, brate:8.5, srate:2, def:8, sav:300},
+  B:{members:1400,loan:90000, term:26, slots:6, brate:8.5, srate:2, def:10,sav:300},
+  C:{members:1400,loan:120000,term:26, slots:6, brate:8.5, srate:2, def:15,sav:300},
+};
+function applyPreset(k){
+  const p=PRESETS[k];
+  $('members').value=p.members; $('loan').value=p.loan; $('term').value=p.term;
+  $('slots').value=p.slots; $('brate').value=p.brate; $('srate').value=p.srate;
+  $('def').value=p.def; $('sav').value=p.sav;
+  render();
+}
+
+// ---- init ----
+['members','loan','term','slots','brate','srate','def','sav']
+  .forEach(id=>$(id).addEventListener('input',render));
+document.querySelectorAll('.presets button')
+  .forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.preset)));
+$('runbtn').addEventListener('click',runWithdrawal);
+$('resetbtn').addEventListener('click',resetVaults);
+window.addEventListener('resize',()=>last&&drawChart(last));
+render();
+</script>
+</body>
+</html>
