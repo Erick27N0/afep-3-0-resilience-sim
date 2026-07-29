@@ -14,10 +14,10 @@ sommeil d'origine **institutionnelle, non économique**.
 **Combien de capital AFEP-3.0 doit-il apporter pour que l'infrastructure de crédit
 tienne complètement même si tous les membres retiraient leur épargne le même jour ?**
 
-La réponse tient dans un principe de conception:
+La réponse tient dans un principe de conception inspiré librement du Glass Steegal Act de 1933 aux USA:
 
 - L'**épargne n'est jamais prêtée**. Elle est 100 % liquide, et provient des
-  revenus des projets. Un retrait total est donc **survivable par construction**.
+  revenus des projets. Un retrait total est donc **sans effets sur la poursuite de l'activité**.
 - Le **crédit** est porté par le capital propre d'AFEP-3.0.
 - Pendant **3 ans**, AFEP-3.0 **endosse tout le risque** de non-remboursement.
 - Le **fonds rotatif** : le remboursement d'un prêt finance le suivant ; plusieurs
