@@ -14,9 +14,9 @@ sommeil d'origine **institutionnelle, non économique**.
 **Combien de capital AFEP-3.0 doit-il apporter pour que l'infrastructure de crédit
 tienne complètement même si tous les membres retiraient leur épargne le même jour ?**
 
-La réponse tient dans un principe de conception, pas dans un pari :
+La réponse tient dans un principe de conception:
 
-- L'**épargne n'est jamais prêtée**. Elle est ségréguée, 100 % liquide, et provient des
+- L'**épargne n'est jamais prêtée**. Elle est 100 % liquide, et provient des
   revenus des projets. Un retrait total est donc **survivable par construction**.
 - Le **crédit** est porté par le capital propre d'AFEP-3.0.
 - Pendant **3 ans**, AFEP-3.0 **endosse tout le risque** de non-remboursement.
@@ -52,7 +52,7 @@ directement le simulateur.
 
 ```bash
 python3 simulation/model.py        # cas de base
-python3 -m simulation.scenarios     # les trois scénarios + enveloppe triennale
+python3 -m simulation.scenarios    # les trois scénarios + enveloppe triennale
 python3 -m simulation.scenarios --json > out.json
 ```
 
