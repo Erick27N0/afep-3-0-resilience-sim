@@ -43,10 +43,8 @@ La réponse tient dans un principe de conception:
 ## Démarrage
 
 ### Le simulateur (aucune installation)
-
-Ouvre `index.html` dans un navigateur, ou publie le dépôt via **GitHub Pages**
-(Settings → Pages → Branch: `main`, dossier `/root`). L'URL publique servira
-directement le simulateur.
+Actuellement publié à l'adresse ci-dessous:
+https://erick27n0.github.io/afep-3-0-resilience-sim/
 
 ### Le modèle en ligne de commande
 
