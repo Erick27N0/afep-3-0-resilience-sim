@@ -43,7 +43,7 @@ La réponse tient dans un principe de conception:
 ## Démarrage
 
 ### Le simulateur (aucune installation)
-Actuellement publié à l'adresse ci-dessous:
+Actuellement publié à l'adresse:
 https://erick27n0.github.io/afep-3-0-resilience-sim/
 
 ### Le modèle en ligne de commande
